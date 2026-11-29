@@ -401,3 +401,10 @@ La nounou travaille en semaines entières : la grille envoyée remplit aussi les
 - « Tous » affiche les sacs du groupe l'un sous l'autre, une section par personne. On y coche et on y retire ; on n'y ajoute pas d'objet, faute de savoir à qui il serait.
 - « Tous » est un état de l'écran, pas une adresse : il vaut jusqu'à la prochaine navigation (`aller`, retour du navigateur), pour qu'un toucher sur un sac ouvre toujours ce sac-là. Changer de personne par les pastilles remplace la page d'historique.
 - En deux volets, la barre de pastilles reste collée au bas du volet de droite.
+
+## 2026-11-29 — Valises : dates en un seul calendrier, suppression explicite
+
+- Les deux champs de date du téléphone (« Du », « Au ») trompaient : choisir le départ, changer de mois puis toucher le retour dans la même fenêtre ne gardait que la seconde date, prise pour le départ. Ils sont remplacés par un calendrier dessiné par l'app (`champPeriode`) : premier toucher = départ, deuxième = retour, d'un mois à l'autre si besoin ; un troisième recommence. « Effacer » et « Terminé » en bas.
+- La logique est dans le modèle (`grilleDuMois`, `moisVoisin`, `choisirJour`), en temps universel, et testée (mois commençant un lundi ou un dimanche, année bissextile, passage d'année).
+- Au passage, les champs de date natifs débordaient de la fenêtre « Modifier le départ » sur téléphone ; ils n'existent plus.
+- « Terminer le départ » n'était pas compris. Le bouton s'appelle « Supprimer ce départ », en rouge ; la fenêtre demande « Supprimer « … » ? », garde l'option « Garder comme modèle » et confirme par un bouton rouge plein. Le mot « départ » est conservé, comme partout dans l'app.

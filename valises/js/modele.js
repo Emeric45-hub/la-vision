@@ -463,3 +463,37 @@ export function objetsMeteo(liste, depart, temps) {
   });
   return { aPrendre, retires };
 }
+
+/* ---------- Calendrier : choisir une période dans une seule grille ---------- */
+// Un mois s'écrit « AAAA-MM », un jour « AAAA-MM-JJ ». Tout est calculé en temps universel : pas de décalage
+// d'un jour selon le fuseau de l'appareil.
+
+// Semaines du mois, du lundi au dimanche : le jour, ou null pour une case hors du mois.
+export function grilleDuMois(mois) {
+  const [a, m] = mois.split("-").map(Number);
+  const nombre = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  const decalage = (new Date(Date.UTC(a, m - 1, 1)).getUTCDay() + 6) % 7;   // lundi = 0
+  const cases = [...Array(decalage).fill(null),
+    ...Array.from({ length: nombre }, (_, i) => new Date(Date.UTC(a, m - 1, i + 1)).toISOString().slice(0, 10))];
+  while (cases.length % 7) cases.push(null);
+  return Array.from({ length: cases.length / 7 }, (_, s) => cases.slice(s * 7, s * 7 + 7));
+}
+
+export function moisVoisin(mois, n) {
+  const [a, m] = mois.split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7);
+}
+
+export function nomDuMois(mois) {
+  const nom = new Date(mois + "-01T12:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+  return nom.charAt(0).toUpperCase() + nom.slice(1);
+}
+
+// Un toucher sur un jour. Le premier donne le départ ; le suivant, s'il est plus tard, donne le retour ;
+// s'il est plus tôt, il devient le départ. Quand les deux sont choisis, un toucher recommence.
+export function choisirJour(p, jour) {
+  const debut = JOUR.test((p && p.debut) || "") ? p.debut : "", fin = JOUR.test((p && p.fin) || "") ? p.fin : "";
+  if (!JOUR.test(jour || "")) return { debut, fin };
+  if (!debut || fin || jour < debut) return { debut: jour, fin: "" };
+  return { debut, fin: jour === debut ? "" : jour };
+}
