@@ -3,7 +3,7 @@
 // chargement échoue, la page reste affichée et le dit.
 import {
   preparerImport, personnesTriees, sacsDe, objetsDe, compter, pluriel,
-  objetsDuDepart, sacsDuDepart, proprietairesDuDepart, avancement, voisins,
+  objetsDuDepart, sacsDuDepart, proprietairesDuDepart, avancement, groupeDuSac,
   sacsProposes, nouveauDepart, periode, departsTries,
   listeDuDepart, retiresDuSac, sacsAbsents, creerObjet, creerSac, aBasculer,
   modelesTries, modeleDe, modeleDeMemeNom, partantsDuModele,
@@ -31,6 +31,7 @@ const etat = {
   brouillon: null,     // saisie en cours d'un nouveau départ
   retiresOuverts: {},  // section « Retirés » dépliée, par sac
   saisie: null,        // ligne « nouvel objet » ouverte dans un sac d'un départ
+  ensemble: null,      // { depart } : le sac ouvert est montré avec ceux du même nom (« Tous »), jusqu'à la prochaine navigation
   tiroir: null,        // ligne dont le bouton « Supprimer » est découvert
   ordre: false,        // liste principale : flèches pour changer l'ordre
   reglagesOuverts: false,
@@ -400,6 +401,7 @@ function route(adresse) {
 // il y en a une (comme le balayage depuis le bord), et passer d'un sac au suivant remplace l'entrée.
 let rang = (history.state && history.state.rang) || 0;
 function aller(cible, remplacer) {
+  etat.ensemble = null;
   if (remplacer) history.replaceState({ rang }, "", cible);
   else history.pushState({ rang: ++rang }, "", cible);
   afficher(true);
@@ -414,7 +416,7 @@ function quitter(cible) {
 }
 // En deux volets, passer d'un sac à l'autre remplace la page au lieu d'en empiler une.
 const freres = (x, y) => (x.nom === "sac" && y.nom === "sac") || (x.nom === "depart" && y.nom === "depart" && x.a === y.a && !!x.b && !!y.b);
-window.addEventListener("popstate", e => { rang = (e.state && e.state.rang) || 0; afficher(true); });
+window.addEventListener("popstate", e => { rang = (e.state && e.state.rang) || 0; etat.ensemble = null; afficher(true); });
 document.addEventListener("click", e => {
   const a = e.target.closest && e.target.closest("a[href^='#']");
   if (!a) return;
@@ -434,7 +436,7 @@ function rafraichir() {
 /* ---------- Deux volets : sur un écran large et couché, les sacs à gauche, le sac ouvert à droite ---------- */
 // Tablette en paysage, téléphone couché. En portrait, rien ne change : un écran à la fois.
 const LARGE = window.matchMedia("(min-width: 700px) and (orientation: landscape)");
-const VOLETS = { gauche: h("div", { class: "volet gauche" }), droite: h("div", { class: "volet droit" }), cles: ["", ""] };
+const VOLETS = { gauche: h("div", { class: "volet gauche" }), droite: h("div", { class: "volet droit" }), cles: ["", "", ""] };
 if (LARGE.addEventListener) LARGE.addEventListener("change", () => afficher(false));
 else if (LARGE.addListener) LARGE.addListener(() => afficher(false));
 const voletVide = texte => h("p", { class: "second volet-vide" }, texte);
@@ -480,14 +482,14 @@ function afficher(enHaut) {
       // À l'ouverture d'un sac, la liste de gauche se place sur son propriétaire.
       if (sac && VOLETS.cles[1] !== sac.id) etat.choix[r.a] = sac.proprio;
       gauche = vueDepart(r.a, depart, sac ? sac.id : "");
-      droite = sac ? vueValise(r.a, depart, sac.id) : [voletVide("Touche un sac pour voir ses objets.")];
-      cles = ["depart/" + r.a, sac ? sac.id : ""];
+      droite = sac ? vueDuSac(r.a, depart, sac.id) : [voletVide("Touche un sac pour voir ses objets.")];
+      cles = ["depart/" + r.a, sac ? sac.id : "", etat.ensemble ? "tous" : ""];
     } else {
       const idSac = r.nom === "sac" ? r.a : "";
       if (idSac && VOLETS.cles[1] !== idSac) etat.personne = etat.liste.sacs[idSac].proprio;
       gauche = vueListe(idSac);
       droite = idSac ? vueSac(idSac) : [voletVide("Touche un sac pour voir ses objets.")];
-      cles = ["liste", idSac];
+      cles = ["liste", idSac, ""];
     }
     ecran.classList.add("volets");
     document.body.classList.add("large");
@@ -496,13 +498,13 @@ function afficher(enHaut) {
     poser(VOLETS.droite, propre(droite));
     // Changer de départ remet les deux volets en haut ; changer de sac, seulement celui de droite.
     if (cles[0] !== VOLETS.cles[0]) VOLETS.gauche.scrollTop = 0;
-    if (cles[0] !== VOLETS.cles[0] || cles[1] !== VOLETS.cles[1]) VOLETS.droite.scrollTop = 0;
+    if (cles.join("|") !== VOLETS.cles.join("|")) VOLETS.droite.scrollTop = 0;
     VOLETS.cles = cles;
     return;
   }
   ecran.classList.remove("volets");
   document.body.classList.remove("large");
-  VOLETS.cles = ["", ""];
+  VOLETS.cles = ["", "", ""];
   let vue;
   if (!etat.lue) vue = [h("h1", null, "Valises")];
   else if (r.nom === "import") vue = vueImport();
@@ -510,7 +512,7 @@ function afficher(enHaut) {
   else if (r.nom === "liste") vue = vueListe();
   else if (r.nom === "sac" && etat.liste.sacs[r.a]) vue = vueSac(r.a);
   else if (r.nom === "nouveau") vue = vueNouveau(r.a);
-  else if (depart && r.b) vue = vueValise(r.a, depart, r.b);
+  else if (depart && r.b) vue = vueDuSac(r.a, depart, r.b);
   else if (depart) vue = vueDepart(r.a, depart);
   else vue = vueAccueil();
   poser(ecran, propre(vue));
@@ -1014,22 +1016,11 @@ function vueValise(id, depart, idSac) {
   const proprio = liste.personnes[sac.proprio];
   const objets = objetsDuDepart(liste, depart, idSac);
   const retires = retiresDuSac(liste, depart, idSac);
-  const v = voisins(liste, depart, idSac);
+  const groupe = groupeDuSac(liste, depart, idSac);
   const base = "#depart/" + encodeURIComponent(id);
-  const vers = s => base + "/" + encodeURIComponent(s);
 
   const annonces = tempsAnnonces(depart);
-  const lignes = objets.map(o => {
-    const raisons = ((liste.objets[o.id] && liste.objets[o.id].meteo) || []).filter(t => annonces.includes(t));
-    const bouton = h("button", {
-      type: "button", class: "ligne-coche", "aria-pressed": String(o.coche),
-      onclick: () => cocher(id, o.id, !o.coche)
-    }, coche(o.coche), h("span", { class: "ligne-texte" },
-      h("span", { class: "coche-nom" }, o.nom),
-      raisons.length ? h("span", { class: "ligne-sous meteo-raison" }, raisons.map(t => ANNONCES[t]).join(", ")) : null));
-    balayable(bouton, () => retirerObjet(id, o));
-    return h("div", { class: "glissiere" }, h("span", { class: "glissiere-fond", "aria-hidden": "true" }, "Retirer"), bouton);
-  });
+  const lignes = objets.map(o => ligneACocher(id, liste, o, annonces));
 
   const sa = etat.saisie && etat.saisie.depart === id && etat.saisie.sac === idSac ? etat.saisie : null;
   function ouvrirSaisie() {
@@ -1055,14 +1046,85 @@ function vueValise(id, depart, idSac) {
       h("div", { class: "carte" }, ...retires.map(o => h("div", { class: "ligne-retire" },
         h("span", { class: "coche-nom" }, o.nom),
         h("button", { type: "button", class: "petit-bouton", onclick: () => remettreObjet(id, o.id, false) }, "Remettre"))))) : null,
-    h("div", { class: "reserve" }),
-    h("div", { class: "pied deux" },
-      v.precedent
-        ? h("a", { class: "bouton secondaire", href: vers(v.precedent), "data-nav": "remplacer" }, picto("retour", 20, 2.2), h("span", null, "Sac précédent"))
-        : h("span", null),
-      v.suivant
-        ? h("a", { class: "bouton", href: vers(v.suivant), "data-nav": "remplacer" }, h("span", null, "Sac suivant"), picto("chevron", 20, 2.2))
-        : h("a", { class: "bouton", href: base, "data-nav": "retour" }, "Revenir au départ"))
+    ...piedDuSac(id, liste, groupe, idSac, false)
+  ];
+}
+
+// Un objet à cocher dans un départ : toucher coche, balayer vers la gauche retire.
+function ligneACocher(id, liste, o, annonces) {
+  const raisons = ((liste.objets[o.id] && liste.objets[o.id].meteo) || []).filter(t => annonces.includes(t));
+  const bouton = h("button", {
+    type: "button", class: "ligne-coche", "aria-pressed": String(o.coche),
+    onclick: () => cocher(id, o.id, !o.coche)
+  }, coche(o.coche), h("span", { class: "ligne-texte" },
+    h("span", { class: "coche-nom" }, o.nom),
+    raisons.length ? h("span", { class: "ligne-sous meteo-raison" }, raisons.map(t => ANNONCES[t]).join(", ")) : null));
+  balayable(bouton, () => retirerObjet(id, o));
+  return h("div", { class: "glissiere" }, h("span", { class: "glissiere-fond", "aria-hidden": "true" }, "Retirer"), bouton);
+}
+
+/* ---------- Bas d'un sac : le même sac chez les autres, et « Tous » ---------- */
+// On prépare souvent le même sac pour tout le monde à la suite (les trousses, les valises). La barre du bas
+// propose donc ce sac chez chaque personne, et « Tous » pour les voir l'un sous l'autre. Un sac au nom unique
+// n'a qu'un bouton de retour.
+function piedDuSac(id, liste, groupe, idSac, tous) {
+  const base = "#depart/" + encodeURIComponent(id);
+  if (groupe.length < 2) {
+    return [h("div", { class: "reserve" }),
+      h("div", { class: "pied" }, h("a", { class: "bouton secondaire", href: base, "data-nav": "retour" }, picto("retour", 20, 2.2), h("span", null, "Revenir au départ")))];
+  }
+  const somme = cle => groupe.reduce((n, s) => n + s[cle], 0);
+  const montrerTous = () => {
+    const sa = etat.saisie;
+    if (sa) { etat.saisie = null; sa.valider(); }   // un nom en cours de frappe est enregistré, comme en quittant le sac
+    etat.ensemble = { depart: id };
+    afficher(true);
+  };
+  return [h("div", { class: "reserve haute" }),
+    h("div", { class: "pied groupe", role: "group", "aria-label": groupe[0].nom + " : choisir la personne" },
+      h("button", { type: "button", class: "personne", "aria-pressed": String(tous), "aria-label": "Tous, " + somme("fait") + " sur " + somme("total"), onclick: montrerTous },
+        disqueAnneau({ couleur: "var(--second)", initiale: String(groupe.length), fait: somme("fait"), total: somme("total") }),
+        h("span", { class: "personne-nom" }, "Tous")),
+      ...groupe.map(s => {
+        const p = liste.personnes[s.proprio];
+        return h("button", {
+          type: "button", class: "personne", "aria-pressed": String(!tous && s.id === idSac), "aria-label": p.nom + ", " + s.fait + " sur " + s.total,
+          onclick: () => aller(base + "/" + encodeURIComponent(s.id), true)
+        }, disqueAnneau({ ...p, fait: s.fait, total: s.total }), h("span", { class: "personne-nom" }, p.nom));
+      }))];
+}
+
+const vueDuSac = (id, depart, idSac) =>
+  (etat.ensemble && etat.ensemble.depart === id ? vueEnsemble(id, depart, idSac) : vueValise(id, depart, idSac));
+
+// « Tous » : les sacs du même nom l'un sous l'autre, une section par personne. On y coche et on y retire ;
+// pour ajouter un objet, on ouvre le sac d'une personne (sinon l'app ne saurait pas à qui il est).
+function vueEnsemble(id, depart, idSac) {
+  const liste = listeDuDepart(etat.liste, depart);
+  const groupe = groupeDuSac(liste, depart, idSac);
+  if (groupe.length < 2) return vueValise(id, depart, idSac);
+  const base = "#depart/" + encodeURIComponent(id);
+  const annonces = tempsAnnonces(depart);
+  const fait = groupe.reduce((n, s) => n + s.fait, 0), total = groupe.reduce((n, s) => n + s.total, 0);
+  const sections = groupe.flatMap(s => {
+    const p = liste.personnes[s.proprio];
+    const objets = objetsDuDepart(liste, depart, s.id);
+    return [
+      h("div", { class: "entete-section" },
+        h("h2", { class: "titre-personne" }, disque(p, "petit"), h("span", null, p.nom)),
+        h("span", { class: "second" }, s.fait + " sur " + s.total)),
+      objets.length
+        ? h("div", { class: "carte" }, ...objets.map(o => ligneACocher(id, liste, o, annonces)))
+        : h("p", { class: "second" }, "Aucun objet à préparer.")
+    ];
+  });
+  return [
+    h("div", { class: "barre" }, lienRetour(depart.nom, base), h("span", { class: "puce" }, h("span", null, "Tout le monde"))),
+    h("h1", null, groupe[0].nom),
+    total ? barre(fait, total) : null,
+    ...sections,
+    h("p", { class: "second petit astuce" }, "Pour ajouter un objet, touche la pastille d'une personne."),
+    ...piedDuSac(id, liste, groupe, idSac, true)
   ];
 }
 

@@ -330,3 +330,12 @@ main.volets { position: fixed; top: calc(env(safe-area-inset-top) + 40px); botto
 .large .etat { max-width: 1080px; }                    /* la ligne « À jour » s'aligne sur le volet de gauche */
 .large .annonce { bottom: calc(env(safe-area-inset-bottom) + 24px); }   /* plus de barre collée en bas à éviter */
 @media (max-width: 960px) { .volet .personne-nom { font-size: 13px; } }   /* téléphone couché : cinq prénoms sur 300 px */
+
+/* Bas d'un sac : le même sac chez les autres personnes, et « Tous » */
+.pied.groupe { gap: 2px; padding-top: 8px; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
+.pied.groupe .personne { padding: 6px 0; font-size: 13px; }
+.reserve.haute { height: 128px; }
+.volet .pied.groupe { position: sticky; bottom: 0; margin-top: 28px; padding: 8px 0 calc(env(safe-area-inset-bottom) + 8px); border-top: 1px solid var(--filet); background: var(--fond); }   /* reste sous la main en bas du volet */
+.volet:has(.pied.groupe):not(:has(.saisie-objet)) { padding-bottom: 0; }   /* sinon la barre s'arrête au-dessus de la marge du volet */
+.titre-personne { display: flex; align-items: center; gap: 10px; }
+.puce > span:only-child { padding-left: 8px; }
