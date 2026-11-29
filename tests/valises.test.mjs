@@ -289,3 +289,18 @@ assert.deepEqual(mis.retires.map(o => [o.nom, o.raisons]), [['Clés', ['pluie']]
 assert.deepEqual(objetsMeteo(marque, sortie, []), { aPrendre: [], retires: [] });
 assert.deepEqual(TEMPS, ['froid', 'pluie', 'soleil', 'chaleur']);
 console.log('valises, météo : tous les scénarios passent');
+
+// ---------- Même sac chez plusieurs personnes ----------
+const { groupeDuSac } = await import('../valises/js/modele.js');
+const memes = { ...liste, sacs: { ...liste.sacs, t2: { nom: ' trousse ', icone: 'trousse', proprio: 'adulte1', ordre: 0, office: true }, t3: { nom: 'Trousse', icone: 'trousse', proprio: 'commun', ordre: 9, office: true } },
+  objets: { ...liste.objets, x1: { nom: 'Rasoir', sac: 't2', ordre: 0 }, x2: { nom: 'Pansements', sac: 't3', ordre: 0 } } };
+const tousPartent = { personnes: ['enfant1', 'adulte1'], sacs: ['s1', 's2', 's3', 't2', 't3'], coches: { x1: true } };
+// Même nom sans tenir compte des majuscules ni des espaces, dans l'ordre des personnes, avec l'avancement de chacun.
+assert.deepEqual(groupeDuSac(memes, tousPartent, 't2').map(s => [s.id, s.proprio, s.fait, s.total]), [['s1', 'enfant1', 0, 2], ['t2', 'adulte1', 1, 1], ['t3', 'commun', 0, 1]]);
+assert.deepEqual(groupeDuSac(memes, tousPartent, 's1').map(s => s.id), ['s1', 't2', 't3']);
+// Un nom unique : le sac seul. Un sac absent du départ : rien.
+assert.deepEqual(groupeDuSac(memes, tousPartent, 's3').map(s => s.id), ['s3']);
+assert.deepEqual(groupeDuSac(memes, { ...tousPartent, sacs: ['s1'] }, 't2'), []);
+// Le sac d'une personne qui ne part pas ne fait pas partie du groupe s'il n'est pas emporté.
+assert.deepEqual(groupeDuSac(memes, { personnes: ['enfant1'], sacs: ['s1', 't3'], coches: {} }, 's1').map(s => s.id), ['s1', 't3']);
+console.log('valises, groupes de sacs : tous les scénarios passent');

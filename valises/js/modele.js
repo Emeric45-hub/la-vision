@@ -160,6 +160,16 @@ export function avancement(liste, depart) {
 }
 
 // Sac précédent et sac suivant, dans l'ordre d'affichage du départ.
+// Les sacs du départ qui portent le même nom que celui-ci (la trousse de chacun, la valise de chacun), dans
+// l'ordre des personnes : on les prépare souvent ensemble. Un sac au nom unique forme un groupe d'un seul.
+export function groupeDuSac(liste, depart, idSac) {
+  const sacs = sacsDuDepart(liste, depart);
+  const sac = sacs.find(s => s.id === idSac);
+  if (!sac) return [];
+  const cle = s => texte(s.nom).toLocaleLowerCase("fr");
+  return sacs.filter(s => cle(s) === cle(sac));
+}
+
 export function voisins(liste, depart, idSac) {
   const ids = sacsDuDepart(liste, depart).map(s => s.id);
   const i = ids.indexOf(idSac);

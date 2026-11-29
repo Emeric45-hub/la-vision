@@ -393,3 +393,11 @@ La page 1 du PDF change de forme d'une semaine à l'autre (colonnes présentes, 
 ## 2026-11-24 — Grille de la nounou : semaines entières
 
 La nounou travaille en semaines entières : la grille envoyée remplit aussi les jours des mois voisins qui complètent la première et la dernière semaine (numéro en gris). Jours du mois précédent : toujours repris. Jours du mois suivant : seulement s'ils sont fériés ou déjà validés ; sinon la case reste vide (ce mois-là n'est pas encore préparé) et c'est la grille du mois suivant qui montrera la semaine entière. `chargerMois` lit donc les agendas, le semainier et le planning du lundi de la première semaine au vendredi de la dernière. Le suivi « jours modifiés depuis l'envoi » reste celui du mois : un jour voisin est suivi par la grille de son propre mois.
+
+## 2026-11-29 — Valises : le même sac chez les autres, et « Tous »
+
+- Retour du premier vrai départ : « Sac précédent / Sac suivant » ne servaient pas. Ils suivaient l'ordre des personnes, alors que les sacs se préparent par type, pour tout le monde à la suite (toutes les trousses, puis toutes les valises).
+- La barre du bas d'un sac propose maintenant ce sac chez chaque personne qui en a un du même nom (`groupeDuSac` : même nom sans tenir compte des majuscules ni des espaces), en pastilles avec anneau d'avancement, plus « Tous ». Un sac au nom unique n'a qu'un bouton « Revenir au départ ».
+- « Tous » affiche les sacs du groupe l'un sous l'autre, une section par personne. On y coche et on y retire ; on n'y ajoute pas d'objet, faute de savoir à qui il serait.
+- « Tous » est un état de l'écran, pas une adresse : il vaut jusqu'à la prochaine navigation (`aller`, retour du navigateur), pour qu'un toucher sur un sac ouvre toujours ce sac-là. Changer de personne par les pastilles remplace la page d'historique.
+- En deux volets, la barre de pastilles reste collée au bas du volet de droite.
