@@ -8,7 +8,8 @@ import {
   listeDuDepart, retiresDuSac, sacsAbsents, creerObjet, creerSac, aBasculer,
   modelesTries, modeleDe, modeleDeMemeNom, partantsDuModele,
   deplacerObjet, deplacerSac, personnesPour, modifierObjet, modifierSac, contenuDuSac,
-  TEMPS, SEUILS_METEO, lieuValide, modifierDepart, fenetreMeteo, resumeMeteo, objetsMeteo
+  TEMPS, SEUILS_METEO, lieuValide, modifierDepart, fenetreMeteo, resumeMeteo, objetsMeteo,
+  grilleDuMois, moisVoisin, nomDuMois, choisirJour
 } from "./modele.js";
 import { picto, ICONES } from "./icones.js";
 import { balayable, appuiLong, tiroir } from "./gestes.js";
@@ -305,6 +306,52 @@ function champLieu(depuis, surChange) {
   });
   dire();
   return { el: h("div", { class: "deroulant-bloc" }, champ, menu, note), valeur };
+}
+
+// Dates d'un départ : un seul calendrier pour les deux. On touche le jour du départ, on change de mois au
+// besoin, on touche le jour du retour (comme sur un site de réservation). Deux champs de date séparés
+// trompaient : choisir le départ puis le retour dans le même calendrier ne gardait que le second.
+function champPeriode(depuis, surChange) {
+  let p = { debut: depuis.debut || "", fin: depuis.fin || "" }, ouvert = false;
+  let mois = (p.debut || aujourdhui()).slice(0, 7);
+  const texte = h("span");
+  const champ = h("button", { type: "button", class: "champ deroulant", "aria-label": "Dates du départ", onclick: () => {
+    ouvert = !ouvert;
+    if (ouvert) mois = (p.debut || aujourdhui()).slice(0, 7);
+    dessiner();
+    if (ouvert) panneau.scrollIntoView({ block: "center" });   // le calendrier entier à l'écran, boutons du bas compris
+  } }, texte, picto("bas", 20, 2.2));
+  const panneau = h("div", { class: "carte creuse calendrier" });
+  const fleche = (sens, libelle, icone) => h("button", { type: "button", class: "cal-nav", "aria-label": libelle,
+    onclick: () => { mois = moisVoisin(mois, sens); dessiner(); } }, picto(icone, 22, 2.2));
+  function dessiner() {
+    const annee = (p.fin || p.debut).slice(0, 4);
+    texte.textContent = p.debut ? periode(p.debut, p.fin) + (annee !== aujourdhui().slice(0, 4) ? " " + annee : "") : "Choisir les dates";
+    texte.classList.toggle("second", !p.debut);
+    champ.setAttribute("aria-expanded", String(ouvert));
+    champ.classList.toggle("ouvert", ouvert);
+    panneau.hidden = !ouvert;
+    if (!ouvert) { panneau.replaceChildren(); return; }
+    const auj = aujourdhui();
+    const classe = j => "cal-jour" + (j === p.debut || j === p.fin ? " bout" : p.fin && j > p.debut && j < p.fin ? " dans" : "") + (j === auj ? " aujourdhui" : "");
+    panneau.replaceChildren(
+      h("div", { class: "cal-tete" }, fleche(-1, "Mois précédent", "retour"),
+        h("span", { class: "cal-mois", "data-mois": mois, "aria-live": "polite" }, nomDuMois(mois)), fleche(1, "Mois suivant", "chevron")),
+      h("div", { class: "cal-grille" },
+        ...["L", "M", "M", "J", "V", "S", "D"].map(n => h("span", { class: "cal-nom", "aria-hidden": "true" }, n)),
+        ...grilleDuMois(mois).flat().map(j => (j ? h("button", {
+          type: "button", class: classe(j), "data-jour": j, "aria-label": periode(j) + " " + j.slice(0, 4),
+          "aria-pressed": String(j === p.debut || j === p.fin),
+          onclick: () => { p = choisirJour(p, j); surChange({ ...p }); dessiner(); }
+        }, String(Number(j.slice(8)))) : h("span")))),
+      h("p", { class: "second petit sans-marge cal-aide", role: "status" },
+        !p.debut ? "Touche le jour du départ." : !p.fin ? "Touche maintenant le jour du retour (change de mois si besoin)." : "Touche un jour pour recommencer."),
+      h("div", { class: "cal-pied" },
+        p.debut ? h("button", { type: "button", class: "petit-bouton", onclick: () => { p = { debut: "", fin: "" }; surChange({ ...p }); dessiner(); } }, "Effacer") : h("span"),
+        h("button", { type: "button", class: "petit-bouton", onclick: () => { ouvert = false; dessiner(); } }, "Terminé")));
+  }
+  dessiner();
+  return { el: h("div", { class: "deroulant-bloc" }, champ, panneau), valeur: () => ({ ...p }) };
 }
 
 /* ---------- Écritures dans la liste principale ---------- */
@@ -896,9 +943,7 @@ function vueNouveau(idModele) {
     h("details", { class: "optionnel", open: b.ouvert, ontoggle: e => { b.ouvert = e.target.open; } },
       h("summary", null, picto("plus", 20, 2.4), h("span", null, "Destination et dates")),
       h("div", { class: "etiquette" }, "Destination", champLieu(b, v => { b.destination = v.destination; b.lieu = v.lieu; }).el),
-      h("div", { class: "deux" },
-        h("label", { class: "etiquette" }, "Du", champ("debut", { type: "date", class: "champ" })),
-        h("label", { class: "etiquette" }, "Au", champ("fin", { type: "date", class: "champ" })))),
+      h("div", { class: "etiquette" }, "Dates", champPeriode(b, v => { b.debut = v.debut; b.fin = v.fin; }).el)),
     h("h2", { class: "titre-section" }, "Qui part ?"),
     h("div", { class: "personnes" }, ...personnes.map(p => {
       const part = b.personnes.has(p.cle);
@@ -1004,7 +1049,7 @@ function vueDepart(id, depart, idOuvert) {
     h("button", { type: "button", class: "bouton secondaire espace", onclick: () => feuilleSac(id, depart) }, picto("plus", 20, 2.4), h("span", null, "Ajouter un sac")),
     h("div", { class: "deux fin-depart" },
       h("button", { type: "button", class: "bouton secondaire", disabled: av.fait === 0, onclick: preparerRetour }, "Préparer le retour"),
-      h("button", { type: "button", class: "bouton secondaire", onclick: () => feuilleFin(id, depart) }, "Terminer le départ"))
+      h("button", { type: "button", class: "bouton danger", onclick: () => feuilleFin(id, depart) }, "Supprimer ce départ"))
   ];
 }
 
@@ -1244,14 +1289,13 @@ function feuilleDepart(id, depart) {
   const d = etat.departs[id] || depart;
   const nom = h("input", { type: "text", class: "champ", "aria-label": "Nom du départ", placeholder: "Nom du départ", autocomplete: "off", enterkeyhint: "done", value: d.nom });
   const lieu = champLieu(d, () => {});
-  const debut = h("input", { type: "date", class: "champ", value: d.debut || "" });
-  const fin = h("input", { type: "date", class: "champ", value: d.fin || "" });
+  const dates = champPeriode(d, () => {});
   const message = h("p", { class: "message", role: "alert" });
 
   function enregistrer(e) {
     e.preventDefault();
     const v = lieu.valeur();
-    const r = modifierDepart({ nom: nom.value, destination: v.destination, lieu: v.lieu, debut: debut.value, fin: fin.value });
+    const r = modifierDepart({ nom: nom.value, destination: v.destination, lieu: v.lieu, ...dates.valeur() });
     if (!r.ok) { message.textContent = r.erreur; return; }
     majDepart(id, champsDe(r.champs, ""));
     fermerFeuille();
@@ -1261,15 +1305,13 @@ function feuilleDepart(id, depart) {
     h("form", { class: "feuille-corps", onsubmit: enregistrer },
       nom,
       h("div", { class: "etiquette sans-marge" }, "Destination", lieu.el),
-      h("div", { class: "deux" },
-        h("label", { class: "etiquette sans-marge" }, "Du", debut),
-        h("label", { class: "etiquette sans-marge" }, "Au", fin)),
+      h("div", { class: "etiquette sans-marge" }, "Dates", dates.el),
       h("button", { type: "submit", class: "bouton" }, "Enregistrer"),
       message)
   ]);
 }
 
-/* ---------- Terminer un départ ---------- */
+/* ---------- Supprimer un départ (avec l'option d'en garder un modèle) ---------- */
 function feuilleFin(id, depart) {
   const garde = interrupteur("Garder comme modèle", "Pour refaire ce départ : mêmes personnes, mêmes sacs, mêmes objets retirés ou ajoutés.", false);
   const nom = h("input", { type: "text", class: "champ", "aria-label": "Nom du modèle", placeholder: "Nom du modèle", autocomplete: "off", enterkeyhint: "done", value: depart.nom });
@@ -1287,7 +1329,7 @@ function feuilleFin(id, depart) {
   function terminer(e) {
     e.preventDefault();
     const d = etat.departs[id] || depart;
-    let fin = "Départ terminé";
+    let fin = "Départ supprimé";
     if (garde.boite.checked) {
       const r = modeleDe(d, nom.value);
       if (!r.ok) { message.textContent = r.erreur; return; }
@@ -1302,12 +1344,12 @@ function feuilleFin(id, depart) {
     quitter("#");
   }
 
-  ouvrirFeuille("Terminer « " + depart.nom + " »", [
+  ouvrirFeuille("Supprimer « " + depart.nom + " » ?", [
     h("form", { class: "feuille-corps", onsubmit: terminer },
-      h("p", { class: "second" }, "Le départ sera supprimé. La liste principale ne change pas."),
+      h("p", { class: "second" }, "Le départ et ses coches seront supprimés. La liste principale ne change pas."),
       garde.el,
       zone,
-      h("button", { type: "submit", class: "bouton" }, "Terminer le départ"),
+      h("button", { type: "submit", class: "bouton danger plein" }, "Supprimer le départ"),
       message)
   ]);
 }

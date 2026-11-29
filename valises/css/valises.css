@@ -339,3 +339,22 @@ main.volets { position: fixed; top: calc(env(safe-area-inset-top) + 40px); botto
 .volet:has(.pied.groupe):not(:has(.saisie-objet)) { padding-bottom: 0; }   /* sinon la barre s'arrête au-dessus de la marge du volet */
 .titre-personne { display: flex; align-items: center; gap: 10px; }
 .puce > span:only-child { padding-left: 8px; }
+
+/* Action qui supprime : rouge, en contour sur l'écran, pleine pour confirmer */
+.bouton.danger { background: transparent; color: var(--ko); border: 2px solid var(--ko); }
+.bouton.danger.plein { background: var(--retrait); color: var(--sur-retrait); border-color: var(--retrait); }
+
+/* Calendrier de période */
+.calendrier { padding: 6px 8px 10px; }
+.calendrier[hidden] { display: none; }
+.cal-tete { display: flex; align-items: center; justify-content: space-between; }
+.cal-mois { font-size: 17px; font-weight: 600; color: var(--encre); }
+.cal-nav { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: transparent; color: var(--encre); cursor: pointer; }
+.cal-grille { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 2px; }
+.cal-nom { height: 26px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--second); }
+.cal-jour { height: 44px; padding: 0; border: 0; border-radius: 22px; background: transparent; color: var(--encre); font: inherit; font-size: 17px; cursor: pointer; }
+.cal-jour.dans { border-radius: 0; background: var(--tuile); }
+.cal-jour.bout { background: var(--accent); color: var(--sur-accent); font-weight: 700; }
+.cal-jour.aujourdhui:not(.bout) { box-shadow: inset 0 0 0 2px var(--anneau); }
+.cal-aide { padding: 8px 6px 0; text-align: left; }
+.cal-pied { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 4px 0; }

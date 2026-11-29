@@ -304,3 +304,37 @@ assert.deepEqual(groupeDuSac(memes, { ...tousPartent, sacs: ['s1'] }, 't2'), [])
 // Le sac d'une personne qui ne part pas ne fait pas partie du groupe s'il n'est pas emporté.
 assert.deepEqual(groupeDuSac(memes, { personnes: ['enfant1'], sacs: ['s1', 't3'], coches: {} }, 's1').map(s => s.id), ['s1', 't3']);
 console.log('valises, groupes de sacs : tous les scénarios passent');
+
+// ---------- Calendrier ----------
+const { grilleDuMois, moisVoisin, nomDuMois, choisirJour } = await import('../valises/js/modele.js');
+// Février 2027 commence un lundi et tient en quatre semaines pleines.
+const fev = grilleDuMois('2027-02');
+assert.equal(fev.length, 4);
+assert.deepEqual([fev[0][0], fev[3][6]], ['2027-02-01', '2027-02-28']);
+// Novembre 2026 commence un dimanche : six cases vides d'abord, puis une dernière semaine incomplète.
+const nov = grilleDuMois('2026-11');
+assert.deepEqual(nov[0], [null, null, null, null, null, null, '2026-11-01']);
+assert.deepEqual([nov.length, nov[5][0], nov[5][1]], [6, '2026-11-30', null]);
+// Année bissextile, et chaque semaine a sept cases.
+const bis = grilleDuMois('2028-02');
+assert.equal(bis.flat().filter(Boolean).length, 29);
+assert.equal(bis.flat().filter(Boolean).pop(), '2028-02-29');
+assert.ok(bis.every(s => s.length === 7));
+assert.equal(grilleDuMois('2027-12').flat().filter(Boolean).length, 31);
+// Mois voisins, passage d'année compris.
+assert.deepEqual([moisVoisin('2026-12', 1), moisVoisin('2027-01', -1), moisVoisin('2027-02', 3)], ['2027-01', '2026-12', '2027-05']);
+assert.equal(nomDuMois('2027-02'), 'Février 2027');
+
+// Le parcours qui avait piégé : départ, changement de mois, retour.
+let choix = choisirJour({}, '2027-02-28');
+assert.deepEqual(choix, { debut: '2027-02-28', fin: '' });
+choix = choisirJour(choix, '2027-03-11');
+assert.deepEqual(choix, { debut: '2027-02-28', fin: '2027-03-11' });
+// Un troisième toucher recommence ; un jour antérieur au départ devient le départ ; le même jour reste un seul jour.
+assert.deepEqual(choisirJour(choix, '2027-03-02'), { debut: '2027-03-02', fin: '' });
+assert.deepEqual(choisirJour({ debut: '2027-02-28', fin: '' }, '2027-02-20'), { debut: '2027-02-20', fin: '' });
+assert.deepEqual(choisirJour({ debut: '2027-02-28', fin: '' }, '2027-02-28'), { debut: '2027-02-28', fin: '' });
+// Valeurs abîmées : on repart de zéro, sans planter.
+assert.deepEqual(choisirJour({ debut: 'hier', fin: null }, '2027-01-05'), { debut: '2027-01-05', fin: '' });
+assert.deepEqual(choisirJour(null, 'n\'importe'), { debut: '', fin: '' });
+console.log('valises, calendrier : tous les scénarios passent');

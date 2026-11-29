@@ -8,7 +8,7 @@ Lot 1 : étapes 0 à 8 faites, mise à jour automatique de l'app en place, netto
 
 Lot 2 (accueil) : étapes 1 à 6 faites (2026-11-10). Le Raccourci iOS (sur un iPhone, 5 passages par jour) applique les actions de `vision/raccourci/actions` puis envoie rappels, calendrier local et anniversaires dans `vision/raccourci`. Prochain : 6b, post-it.
 
-Valises (2026-11-29) : en service, utilisée pour un premier vrai départ. Dernier ajout : au bas d'un sac, les pastilles « même sac chez les autres » et « Tous » remplacent « Sac précédent / Sac suivant » (à valider sur téléphone et tablette).
+Valises (2026-11-29) : en service, utilisée pour un premier vrai départ. Derniers ajouts : pastilles « même sac chez les autres » et « Tous » (validées), puis calendrier de période et bouton « Supprimer ce départ » (à valider sur téléphone).
 
 ## Contenu du dépôt
 
