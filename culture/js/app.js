@@ -193,16 +193,36 @@ function route() {
   montrer(ecran);
   scrollTo(0, ecran === "accueil" ? defil : 0);
   if (ecran === "cherche" && !$("q").value) $("q").focus();
+  if (window.ICONE_DEMANDEE) {
+    window.ICONE_DEMANDEE = null; history.replaceState(null, "", location.pathname + location.hash);
+    if (!INSTALLEE) { aideIcone = "C’est prêt. Touche maintenant Partager, puis « Sur l’écran d’accueil ». Si Culture y est déjà, supprime ensuite l’ancienne icône."; panneau(); $("aspect").showModal(); }
+  }
 }
 const aller = h => { interne = true; location.hash = h; };
 const retour = () => { if (interne) history.back(); else location.hash = ""; };
 
+const NOMS_ICONES = {"noir": "Noir", "blanc": "Blanc", "terre": "Terre cuite", "nuit": "Bleu nuit", "sapin": "Vert sapin", "bordeaux": "Bordeaux", "ocre": "Ocre", "canard": "Bleu canard", "prune": "Prune", "rose": "Vieux rose"};
+const INSTALLEE = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+// Dans Safari, choisir recharge la page avec l'icône demandée ; dans l'app installée, on ne peut que donner l'adresse.
+let iconeVue = window.ICONE, aideIcone = "";
+function choisirIcone(k) {
+  if (!INSTALLEE) return location.replace(location.pathname + "?icone=" + k);
+  iconeVue = k;
+  aideIcone = `L’iPhone garde l’icône choisie au moment de l’ajout. Pour avoir celle-ci, copie l’adresse, ouvre-la dans Safari, puis Partager et « Sur l’écran d’accueil ». Supprime ensuite l’ancienne.<button id="copier">Copier l’adresse</button>`;
+  panneau();
+}
+async function copierAdresse(b) {
+  const u = location.origin + location.pathname + "?icone=" + iconeVue;
+  try { await navigator.clipboard.writeText(u); b.textContent = "Adresse copiée"; } catch (e) { b.textContent = u; }
+}
 function panneau() {
   const seg = (k, o) => '<div class="seg">' + o.map(([v, t, s]) => `<button data-k="${k}" data-v="${x(v)}" aria-pressed="${R[k] === v}" style="${s || ""}">${x(t)}</button>`).join("") + "</div>";
   $("aspect").innerHTML = "<p>Fond</p>" + seg("mode", [["auto", "Automatique"], ["light", "Clair"], ["dark", "Sombre"]])
     + "<p>Police des textes</p>" + seg("police", [["serif", "Livre", "font-family:Literata,Georgia,serif"], ["sans", "iPhone"]])
     + "<p>Taille des textes</p>" + seg("taille", [[0, "A", "font-size:15px"], [1, "A", "font-size:18px"], [2, "A", "font-size:22px"], [3, "A", "font-size:26px"]])
     + (lecteurs.length ? "<p>Lecteur</p>" + seg("lecteur", lecteurs.map(l => [l.cle, l.nom])) : "")
+    + `<p>Icône de l’app</p><div class="icones">${Object.entries(NOMS_ICONES).map(([k, n]) => `<button data-icone="${k}" aria-pressed="${iconeVue === k}" aria-label="${x(n)}"><img src="icons/${k}-180.png" alt=""></button>`).join("")}</div>`
+    + (aideIcone ? `<div class="aide-icone" role="status">${aideIcone}</div>` : "")
     + `<button id="ok">Terminé</button><p class="version">Version ${x(window.VERSION)}</p>`;
 }
 
@@ -239,6 +259,8 @@ document.addEventListener("click", e => {
   else if (d.id) aller(d.id);
   else if (d.f) { filtre = d.f; accueil(); }
   else if (d.q) { $("q").value = d.q; recherche(); }
+  else if (d.icone) choisirIcone(d.icone);
+  else if (b.id === "copier") copierAdresse(b);
   else if (d.lecteur) { regler("lecteur", d.lecteur); suivreLecteur(); }
   else if (d.k) { const avant = R.lecteur; regler(d.k, d.k === "taille" ? +d.v : d.v); panneau(); if (R.lecteur !== avant) { defil = scrollY; suivreLecteur(); } }
   else if ("reglages" in d) { panneau(); $("aspect").showModal(); }

@@ -12,9 +12,20 @@
 // Fond choisi dans les réglages (sinon celui du téléphone), posé avant le premier affichage.
 try { var r = JSON.parse(localStorage.getItem("culture-reglages") || "{}"); if (r.mode === "light" || r.mode === "dark") document.documentElement.setAttribute("data-theme", r.mode); } catch (e) {}
 </script>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/ours-180.png">
-<link rel="icon" type="image/png" href="icons/ours-192.png">
+<script>
+// Icône : l'iPhone la lit pendant « Sur l'écran d'accueil » et ne la change plus ensuite. Elle est donc
+// posée ici, pendant la lecture de la page, avec son manifeste (Safari lit l'un ou l'autre selon sa version).
+var ICONES = ["noir", "blanc", "terre", "nuit", "sapin", "bordeaux", "ocre", "canard", "prune", "rose"];
+var ICONE = "noir", ICONE_DEMANDEE = new URLSearchParams(location.search).get("icone");
+try {
+  if (ICONES.indexOf(ICONE_DEMANDEE) < 0) ICONE_DEMANDEE = null; else localStorage.setItem("culture-icone", ICONE_DEMANDEE);
+  ICONE = ICONE_DEMANDEE || localStorage.getItem("culture-icone") || "noir";
+} catch (e) { ICONE = ICONE_DEMANDEE || "noir"; }
+if (ICONES.indexOf(ICONE) < 0) ICONE = "noir";
+[["manifest", "manifest-" + ICONE + ".webmanifest"], ["apple-touch-icon", "icons/" + ICONE + "-180.png"], ["icon", "icons/" + ICONE + "-192.png"]].forEach(function (l) {
+  var el = document.createElement("link"); el.rel = l[0]; el.href = l[1]; document.head.appendChild(el);
+});
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
