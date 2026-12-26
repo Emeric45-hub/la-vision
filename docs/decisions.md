@@ -418,3 +418,4 @@ Une app de lecture de fiches sur des œuvres vit dans `culture/`, sur le modèle
 - Copie locale persistante de Firestore : les fiches déjà chargées se relisent sans réseau.
 - Réglages (fond, police, taille, lecteur) gardés sur l'appareil, `culture-reglages`.
 - Sauvegarde hebdomadaire : seuls les lus et les favoris sont pris, les fiches ayant leur source ailleurs.
+- Icône au choix (dix fonds) : iOS lit l'icône à l'ajout sur l'écran d'accueil et ne la met plus à jour. Le choix se fait donc dans Safari (`?icone=…`, gardé dans `culture-icone`), et la page pose l'icône et le manifeste correspondants pendant sa lecture. Un manifeste par icône, car Safari a changé d'avis selon les versions entre `apple-touch-icon` et le manifeste.
