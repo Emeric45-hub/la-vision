@@ -408,3 +408,13 @@ La nounou travaille en semaines entières : la grille envoyée remplit aussi les
 - La logique est dans le modèle (`grilleDuMois`, `moisVoisin`, `choisirJour`), en temps universel, et testée (mois commençant un lundi ou un dimanche, année bissextile, passage d'année).
 - Au passage, les champs de date natifs débordaient de la fenêtre « Modifier le départ » sur téléphone ; ils n'existent plus.
 - « Terminer le départ » n'était pas compris. Le bouton s'appelle « Supprimer ce départ », en rouge ; la fenêtre demande « Supprimer « … » ? », garde l'option « Garder comme modèle » et confirme par un bouton rouge plein. Le mot « départ » est conservé, comme partout dans l'app.
+
+## 2026-12-26 — Culture : app de lecture dans le même dépôt
+
+Une app de lecture de fiches sur des œuvres vit dans `culture/`, sur le modèle de Valises : manifeste propre, même compte, même projet Firebase, `version.json` et `sw.js` de la racine.
+
+- Données sous `vision/culture` (couvert par la règle existante) : `lecteurs` (liste `cle`, `nom`), `fiches/{id}` (texte et métadonnées), `vignettes/{id}` et `images/{id}` (`d`, image en adresse `data:`), `lecteurs/{cle}` (`lus`, `coeurs`).
+- Les fiches et leur publication sont dans le dépôt privé (branche `culture`) : aucun texte, aucun nom dans ce dépôt.
+- Copie locale persistante de Firestore : les fiches déjà chargées se relisent sans réseau.
+- Réglages (fond, police, taille, lecteur) gardés sur l'appareil, `culture-reglages`.
+- Sauvegarde hebdomadaire : seuls les lus et les favoris sont pris, les fiches ayant leur source ailleurs.

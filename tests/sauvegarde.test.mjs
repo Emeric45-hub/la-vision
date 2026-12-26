@@ -10,6 +10,8 @@ assert.equal(exclu('vision/repas'), true);
 assert.equal(exclu('vision/config'), false);
 assert.equal(exclu('vision/planning/jours/2030-01-07'), false);
 assert.equal(exclu('vision/agendas-autre'), false);
+assert.equal(exclu('vision/culture/images'), true);
+assert.equal(exclu('vision/culture/lecteurs/a'), false);
 
 // Rythme : jamais faite, puis une fois par semaine
 const t = Date.parse('2030-01-14T06:00:00Z');

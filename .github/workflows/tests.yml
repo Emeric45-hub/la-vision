@@ -49,6 +49,8 @@ jobs:
         run: node tests/sauvegarde.test.mjs
       - name: Valises, modèle de la liste (famille fictive)
         run: node tests/valises.test.mjs
+      - name: Culture, recherche et tri (fiches fictives)
+        run: node tests/culture.test.mjs
       - name: Dépendances de la tâche
         working-directory: tache
         run: npm install --no-audit --no-fund --ignore-scripts

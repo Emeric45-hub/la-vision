@@ -54,6 +54,14 @@ Agendas iCal, météo, API Claude, Firestore depuis GitHub, cantine par navigate
 | 5 | Entrée depuis l'en-tête du tableau de bord (téléphone) | ✅ 2026-11-19 |
 | 6 | Météo de la destination | ✅ 2026-11-19 (appels réels à Open-Meteo à valider sur téléphone) |
 
+## Culture (sous-dossier `culture/`)
+
+| # | Étape | État |
+|---|---|---|
+| 1 | App de lecture et publication des premières fiches | 2026-12-26, à valider sur téléphone |
+| 2 | Arrivée automatique des nouvelles fiches | À faire |
+| 3 | Reprise des fiches déjà reçues | À faire |
+
 ## Nettoyage final
 
 2026-11-08 : tests de faisabilité, page de test et workflow retirés du dépôt ; secrets de ce dépôt, ancienne clé du compte de service, documents `vision_test/*` et règle associée supprimés à la main. Les Raccourcis iOS de test sont gardés comme modèle jusqu'au Raccourci définitif (lot 2).
