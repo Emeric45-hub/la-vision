@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Culture">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<script>
+// Fond choisi dans les réglages (sinon celui du téléphone), posé avant le premier affichage.
+try { var r = JSON.parse(localStorage.getItem("culture-reglages") || "{}"); if (r.mode === "light" || r.mode === "dark") document.documentElement.setAttribute("data-theme", r.mode); } catch (e) {}
+</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<link rel="stylesheet" href="css/culture.css" id="feuille">
+<title>Culture</title>
+</head>
+<body>
+<p class="etat" id="etat" role="status">Ouverture…</p>
+<section id="seuil" class="seuil" hidden></section>
+<main id="accueil" class="wrap" hidden>
+  <div class="tete"><h1>Culture</h1><div class="outils" id="outils"></div></div>
+  <div class="filtres" id="filtres"></div>
+  <p class="alerte" id="alerte" role="status" hidden></p>
+  <div class="grille" id="grille"></div>
+</main>
+<section id="cherche" class="wrap" hidden>
+  <div class="champ"><input id="q" type="search" placeholder="Œuvre, artiste, mot du texte" aria-label="Rechercher" autocomplete="off"><button id="annuler">Annuler</button></div>
+  <div id="res"></div>
+</section>
+<section id="fiche" hidden></section>
+<dialog id="aspect" aria-label="Réglages"></dialog>
+<dialog id="zoom" aria-label="Image en grand"><img alt=""><button class="ic" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></dialog>
+<script>
+// Chargement par version, comme les autres apps du site : « ?v=<version publiée> ».
+// Tout nouveau module doit être ajouté à cette liste.
+(function () {
+  var MODULES = ["js/app.js", "js/modele.js"];
+  function lancer(v) {
+    var q = "?v=" + encodeURIComponent(v), base = new URL(".", location.href), imports = {};
+    MODULES.forEach(function (m) { imports[new URL(m, base).href] = new URL(m + q, base).href; });
+    var carte = document.createElement("script");
+    carte.type = "importmap"; carte.textContent = JSON.stringify({ imports: imports });
+    document.head.appendChild(carte);
+    document.getElementById("feuille").href = "css/culture.css" + q;
+    window.VERSION = v;
+    var s = document.createElement("script");
+    s.type = "module"; s.src = "js/app.js" + q;
+    document.body.appendChild(s);
+  }
+  fetch("../version.json", { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { lancer(j.version); })
+    .catch(function () { lancer("hors-connexion"); });
+})();
+</script>
+</body>
+</html>
